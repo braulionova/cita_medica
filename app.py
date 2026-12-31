@@ -3,6 +3,7 @@ eventlet.monkey_patch()
 
 import json
 import os
+import secrets
 from flask import Flask, render_template, request, redirect, session, url_for, flash, Response, jsonify
 from supabase import create_client, Client
 from postgrest.exceptions import APIError
@@ -21,7 +22,10 @@ load_dotenv()
 
 # Configurar Flask
 app = Flask(__name__)
-app.secret_key = "novaglez"  # cambia por algo seguro en producción
+# La clave vive en .env (FLASK_SECRET_KEY), nunca en el código: con ella se firman las sesiones.
+# Si falta, se usa una al azar y las sesiones se cierran al reiniciar.
+app.secret_key = os.getenv("FLASK_SECRET_KEY") or secrets.token_hex(32)
+app.config.update(SESSION_COOKIE_SECURE=True, SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax")
 
 # Configurar Supabase
 SUPABASE_URL = os.getenv("SUPABASE_URL")
@@ -485,6 +489,18 @@ def pagina_principal():
     }
     # Renderiza la nueva plantilla 'index.html' y le pasa los datos.
     return render_template("index.html", doctora=doctora_info)
+
+# --- Para buscadores ---
+@app.route("/robots.txt")
+@public_route
+def robots_txt():
+    return Response("User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /secretaria\nDisallow: /api/\nDisallow: /login\n\nSitemap: https://drareyes.com/sitemap.xml\n", mimetype="text/plain")
+
+@app.route("/sitemap.xml")
+@public_route
+def sitemap_xml():
+    urls = "".join(f"<url><loc>https://drareyes.com{r}</loc></url>" for r in ("/", "/cita"))
+    return Response(f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>', mimetype="application/xml")
 
 #registra cita 
 @app.route("/cita", methods=["GET", "POST"])
@@ -2899,12 +2915,14 @@ def estadisticas_citas():
 #         return jsonify({"error": str(e)}), 500
 
 @app.route('/api/buscar_paciente/<string:cedula>')
-@public_route
 def buscar_paciente(cedula):
     """
     API endpoint para buscar un paciente por su cédula.
     Implementa una búsqueda priorizando la cita más reciente para mantener los datos actualizados.
+    Solo para el personal: devuelve datos personales.
     """
+    if "usuario" not in session:
+        return jsonify({"error": "No autorizado"}), 401
     try:
         # --- PASO 1 (NUEVA LÓGICA): Buscar SIEMPRE en 'citas' para obtener los datos más recientes ---
         print(f"Buscando la cita más reciente para la cédula {cedula}...")
