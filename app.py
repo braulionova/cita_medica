@@ -496,6 +496,12 @@ def pagina_principal():
 def robots_txt():
     return Response("User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /secretaria\nDisallow: /api/\nDisallow: /login\n\nSitemap: https://drareyes.com/sitemap.xml\n", mimetype="text/plain")
 
+# Verificación de Google Search Console: no quitar
+@app.route("/googlef8d4220bf0ff9331.html")
+@public_route
+def verificacion_google():
+    return Response("google-site-verification: googlef8d4220bf0ff9331.html", mimetype="text/html")
+
 @app.route("/sitemap.xml")
 @public_route
 def sitemap_xml():
