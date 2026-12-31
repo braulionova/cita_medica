@@ -187,6 +187,33 @@
         
         e.target.value = value;
       });
+
+      // --- 2. LÓGICA PARA AUTOCOMPLETAR DATOS ---
+      cedulaInput.addEventListener('blur', async function() {
+          const cedula = this.value.trim();
+          // Solo buscar si la cédula tiene el formato completo (13 caracteres: 11 dígitos + 2 guiones)
+          if (cedula.length !== 13) return;
+
+          try {
+              const response = await fetch(`/api/buscar_paciente/${cedula}`);
+              
+              if (response.ok) {
+                  const paciente = await response.json();
+                  // Rellenar campos si el paciente es encontrado
+                  nombreInput.value = paciente.nombre_completo || '';
+                  telefonoInput.value = paciente.telefono || '';
+                  nombreSeguroInput.value = paciente.nombre_seguro_medico || '';
+                  numeroSeguroInput.value = paciente.numero_seguro_medico || '';
+              } else {
+                  // Si no se encuentra (404), limpiar los campos para un nuevo registro
+                  // (excepto nombre si el usuario ya lo había escrito)
+                  // Esto evita borrar datos si el usuario se equivoca de cédula
+                  console.log('Paciente no encontrado, listo para nuevo registro.');
+              }
+          } catch (error) {
+              console.error('Error al buscar el paciente:', error);
+          }
+      });
     });
 
     // --- 3. LÓGICA PARA LA VALIDACIÓN DE FECHA (SIN CAMBIOS) ---

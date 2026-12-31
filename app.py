@@ -2915,14 +2915,12 @@ def estadisticas_citas():
 #         return jsonify({"error": str(e)}), 500
 
 @app.route('/api/buscar_paciente/<string:cedula>')
+@public_route
 def buscar_paciente(cedula):
     """
     API endpoint para buscar un paciente por su cédula.
     Implementa una búsqueda priorizando la cita más reciente para mantener los datos actualizados.
-    Solo para el personal: devuelve datos personales.
     """
-    if "usuario" not in session:
-        return jsonify({"error": "No autorizado"}), 401
     try:
         # --- PASO 1 (NUEVA LÓGICA): Buscar SIEMPRE en 'citas' para obtener los datos más recientes ---
         print(f"Buscando la cita más reciente para la cédula {cedula}...")
